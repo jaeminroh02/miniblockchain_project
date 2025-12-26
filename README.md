@@ -60,8 +60,3 @@ uvicorn node.api:app --reload --host 0.0.0.0 --port 8000
 - AI를 활용한
   - 체인 데이터 요약(예: “최근 10개 블록 요약”)
   - 특정 주소/키워드 기반 인사이트 제공 등
-
-이 README와 AI 적용 스타일을 기반으로, 이후 변경/추가가 필요하면 README를 계속 업데이트하면서 관리해 주세요.
-
-*** End of File
-

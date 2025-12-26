@@ -1,0 +1,45 @@
+{
+  "difficulty": 3,
+  "length": 2,
+  "blocks": [
+    {
+      "index": 0,
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "70acd308d43bd0e84ca0e93bbbe00c8cadfcee8e8e3a0941457ea34e207028a2",
+      "timestamp": 1766236084.9843159,
+      "nonce": 0,
+      "transactions": [
+        {
+          "sender": "GENESIS",
+          "payload": "Genesis Block",
+          "signature": "GENESIS",
+          "timestamp": 1766236084.984291,
+          "tx_hash": "d3fe6b8904a5a1e7b18fc0cbf7e889f1a23ced1d70f641f0a946c7fff6ace48c"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "prev_hash": "70acd308d43bd0e84ca0e93bbbe00c8cadfcee8e8e3a0941457ea34e207028a2",
+      "hash": "aa02f5bdd7ac9f224370f15cbf070ff4b8308a00c7e13603c7bf7f7d3504be85",
+      "timestamp": 1766236084.984352,
+      "nonce": 0,
+      "transactions": [
+        {
+          "sender": "0xAAA",
+          "payload": "첫 번째 에셋",
+          "signature": "sig1",
+          "timestamp": 1766236084.9843352,
+          "tx_hash": "390e791a378a549f82a133464ee1e8d24cb27e50ddd744c30acd991f6e6012a8"
+        },
+        {
+          "sender": "0xBBB",
+          "payload": "두 번째 에셋",
+          "signature": "sig2",
+          "timestamp": 1766236084.9843452,
+          "tx_hash": "0e69682155a7b9b2efb1fa06268f14bcbb2744eccea89dc9688b96818f451a64"
+        }
+      ]
+    }
+  ]
+}

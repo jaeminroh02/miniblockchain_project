@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <title>MiniBlockchain Web UI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- ethers.js (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 760px; margin: 24px auto; padding: 0 16px; }
+    input, textarea, button { width: 100%; padding: 10px; margin: 8px 0; box-sizing: border-box; }
+    textarea { min-height: 90px; }
+    .row { display: flex; gap: 12px; }
+    .row > div { flex: 1; }
+    code { display: block; white-space: pre-wrap; background: #f5f5f5; padding: 12px; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <h1>MiniBlockchain Web UI</h1>
+
+  <label>노드 API Base URL</label>
+  <input id="baseUrl" value="http://127.0.0.1:8000" />
+
+  <h2>1) 지갑(개인키) 준비</h2>
+  <div class="row">
+    <div>
+      <button id="btnGen">랜덤 개인키 생성</button>
+    </div>
+    <div>
+      <button id="btnClear">지갑 초기화</button>
+    </div>
+  </div>
+
+  <label>개인키 (0x...)</label>
+  <input id="privateKey" placeholder="0x로 시작하는 개인키를 입력하거나 생성하세요" />
+
+  <label>주소</label>
+  <input id="address" readonly />
+
+  <h2>2) 트랜잭션 생성(텍스트 에셋)</h2>
+  <label>payload (서명할 텍스트)</label>
+  <textarea id="payload" placeholder="예: 오늘의 회의록 / 아이디어 / 메모 등"></textarea>
+
+  <button id="btnSignAndSend">서명 후 /tx/new 전송</button>
+
+  <h2>3) 마이닝 & 체인 조회</h2>
+  <div class="row">
+    <div><button id="btnMine">/mine 실행</button></div>
+    <div><button id="btnChain">/chain 조회</button></div>
+  </div>
+
+  <h2>4) 피어 관리</h2>
+  <label>추가할 Peer URL</label>
+  <input id="peerUrl" placeholder="http://127.0.0.1:8001" />
+  <div class="row">
+    <div><button id="btnAddPeer">/peers/add 호출</button></div>
+    <div><button id="btnListPeers">/peers 조회</button></div>
+  </div>
+
+  <h2>응답</h2>
+  <code id="output">(여기에 결과가 표시됩니다)</code>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const out = (obj) => { $("output").textContent = typeof obj === "string" ? obj : JSON.stringify(obj, null, 2); };
+
+    async function walletFromPrivateKey(pk) {
+      const trimmed = pk.trim();
+      if (!trimmed) throw new Error("개인키가 비어있습니다.");
+      // ethers.Wallet은 0x 포함 개인키를 받음
+      const wallet = new ethers.Wallet(trimmed);
+      return wallet;
+    }
+
+    $("btnGen").onclick = async () => {
+      const wallet = ethers.Wallet.createRandom();
+      $("privateKey").value = wallet.privateKey;
+      $("address").value = wallet.address;
+      out({ message: "새 지갑 생성 완료", address: wallet.address });
+    };
+
+    $("btnClear").onclick = () => {
+      $("privateKey").value = "";
+      $("address").value = "";
+      $("payload").value = "";
+      out("지갑/입력값 초기화 완료");
+    };
+
+    $("privateKey").addEventListener("input", async () => {
+      try {
+        const pk = $("privateKey").value;
+        if (!pk.trim()) { $("address").value = ""; return; }
+        const wallet = await walletFromPrivateKey(pk);
+        $("address").value = wallet.address;
+      } catch {
+        $("address").value = "";
+      }
+    });
+
+    $("btnSignAndSend").onclick = async () => {
+      try {
+        const baseUrl = $("baseUrl").value.trim().replace(/\/+$/, "");
+        const payload = $("payload").value;
+
+        const wallet = await walletFromPrivateKey($("privateKey").value);
+        const sender = wallet.address;
+
+        if (!payload || !payload.trim()) throw new Error("payload가 비어있습니다.");
+
+        // payload 그대로를 서명 (서버 검증 로직과 동일하게 맞추는 게 핵심)
+        const signature = await wallet.signMessage(payload);
+
+        const res = await fetch(`${baseUrl}/tx/new`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sender, payload, signature })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "요청 실패");
+
+        out({ message: "트랜잭션 전송 성공", request: { sender, payload, signature }, response: data });
+      } catch (e) {
+        out({ error: String(e) });
+      }
+    };
+
+    $("btnMine").onclick = async () => {
+      try {
+        const baseUrl = $("baseUrl").value.trim().replace(/\/+$/, "");
+        const res = await fetch(`${baseUrl}/mine`, { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "mine 실패");
+        out(data);
+      } catch (e) {
+        out({ error: String(e) });
+      }
+    };
+
+    $("btnChain").onclick = async () => {
+      try {
+        const baseUrl = $("baseUrl").value.trim().replace(/\/+$/, "");
+        const res = await fetch(`${baseUrl}/chain`);
+        const data = await res.json();
+        if (!res.ok) throw new Error("chain 조회 실패");
+        out(data);
+      } catch (e) {
+        out({ error: String(e) });
+      }
+    };
+
+    $("btnAddPeer").onclick = async () => {
+      try {
+        const baseUrl = $("baseUrl").value.trim().replace(/\/+$/, "");
+        const peerUrl = $("peerUrl").value.trim();
+        if (!peerUrl) throw new Error("Peer URL을 입력하세요.");
+
+        const res = await fetch(`${baseUrl}/peers/add`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: peerUrl })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "peers/add 실패");
+        out(data);
+      } catch (e) {
+        out({ error: String(e) });
+      }
+    };
+
+    $("btnListPeers").onclick = async () => {
+      try {
+        const baseUrl = $("baseUrl").value.trim().replace(/\/+$/, "");
+        const res = await fetch(`${baseUrl}/peers`);
+        const data = await res.json();
+        if (!res.ok) throw new Error("peers 조회 실패");
+        out(data);
+      } catch (e) {
+        out({ error: String(e) });
+      }
+    };
+  </script>
+</body>
+</html>
